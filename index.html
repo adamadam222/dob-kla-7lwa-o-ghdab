@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>مغامرة النجاة</title>
+    <style>
+        body { margin: 0; background: #1a1a1a; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; color: white; font-family: sans-serif; }
+        canvas { background: #2d5a27; border: 4px solid #fff; box-shadow: 0 0 20px rgba(255,255,255,0.2); }
+        #ui { position: absolute; top: 10px; font-size: 20px; font-weight: bold; background: rgba(0,0,0,0.5); padding: 10px; border-radius: 5px; }
+    </style>
+</head>
+<body>
+
+<div id="ui">النقاط: <span id="score">0</span></div>
+<canvas id="gameCanvas"></canvas>
+
+<script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const scoreElement = document.getElementById("score");
+
+    canvas.width = 400;
+    canvas.height = 600;
+
+    let score = 0;
+    let isGameOver = false;
+
+    let player = {
+        x: 170,
+        y: 520,
+        width: 50,
+        height: 60, // طول الشاب والدب معاً
+        speed: 8
+    };
+
+    let enemies = [];
+    let keys = {};
+
+    window.addEventListener("keydown", e => keys[e.code] = true);
+    window.addEventListener("keyup", e => keys[e.code] = false);
+
+    function createEnemy() {
+        if (isGameOver) return;
+        let size = 35;
+        enemies.push({
+            x: Math.random() * (canvas.width - size),
+            y: -50,
+            width: size,
+            height: size
+        });
+    }
+
+    setInterval(createEnemy, 1000);
+
+    function checkCollision(rect1, rect2) {
+        // معادلة التصادم الدقيقة: (AABB Collision)
+        return rect1.x < rect2.x + rect2.width &&
+               rect1.x + rect1.width > rect2.x &&
+               rect1.y < rect2.y + rect2.height &&
+               rect1.y + rect1.height > rect2.y;
+    }
+
+    function update() {
+        if (isGameOver) return;
+
+        if ((keys["ArrowLeft"] || keys["KeyA"]) && player.x > 0) player.x -= player.speed;
+        if ((keys["ArrowRight"] || keys["KeyD"]) && player.x < canvas.width - player.width) player.x += player.speed;
+
+        for (let i = enemies.length - 1; i >= 0; i--) {
+            enemies[i].y += 5; // سرعة الوحوش
+
+            // فحص الموت هنا
+            if (checkCollision(player, enemies[i])) {
+                endGame();
+            }
+
+            // حذف الوحوش خارج الشاشة
+            if (enemies[i].y > canvas.height) {
+                enemies.splice(i, 1);
+                score += 1;
+                scoreElement.innerText = score;
+            }
+        }
+    }
+
+    function endGame() {
+        isGameOver = true;
+        alert("انتهت اللعبة! الوحش أمسك بالشاب والدب.\nنقاطك: " + score);
+        location.reload(); 
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // رسم الدب (مربع بني)
+        ctx.fillStyle = "#5d4037";
+        ctx.fillRect(player.x, player.y + 20, player.width, 40);
+        
+        // رسم الشاب فوقه (دائرة وردية)
+        ctx.fillStyle = "#ffcc80";
+        ctx.beginPath();
+        ctx.arc(player.x + player.width/2, player.y + 20, 15, 0, Math.PI * 2);
+        ctx.fill();
+
+        // رسم الوحوش (مربعات حمراء)
+        ctx.fillStyle = "#ff0000";
+        enemies.forEach(en => {
+            ctx.fillRect(en.x, en.y, en.width, en.height);
+        });
+
+        update();
+        if (!isGameOver) requestAnimationFrame(draw);
+    }
+
+    draw();
+</script>
+</body>
+</html>
+
+
